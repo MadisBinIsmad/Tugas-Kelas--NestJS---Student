@@ -6,7 +6,8 @@ import {
   Patch,
   Param,
   Delete,
-  BadRequestException,
+  HttpCode,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { StudentsService } from './students.service.js';
 import { CreateStudentDto } from './dto/create-student.dto.js';
@@ -27,27 +28,21 @@ export class StudentsController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.studentsService.findOne(this.parseId(id));
+  findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.studentsService.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() updateStudentDto: UpdateStudentDto) {
-    return this.studentsService.update(this.parseId(id), updateStudentDto);
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() updateStudentDto: UpdateStudentDto,
+  ) {
+    return this.studentsService.update(id, updateStudentDto);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.studentsService.remove(this.parseId(id));
-  }
-
-  private parseId(id: string): number {
-    const parsedId = Number(id);
-    if (!Number.isInteger(parsedId) || parsedId < 1) {
-      throw new BadRequestException(
-        'ID mahasiswa harus berupa bilangan bulat positif',
-      );
-    }
-    return parsedId;
+  @HttpCode(200)
+  remove(@Param('id', ParseUUIDPipe) id: string) {
+    return this.studentsService.remove(id);
   }
 }
