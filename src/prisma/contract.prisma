@@ -1,0 +1,11 @@
+// use prisma-8
+namespace public {
+  model Student {
+    id    Uuid   @id @onCreate(uuid())
+    name  String
+    email String @unique
+    major String
+
+    @@map("students")
+  }
+}

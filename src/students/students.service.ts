@@ -1,42 +1,65 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateStudentDto } from './dto/create-student.dto.js';
 import { UpdateStudentDto } from './dto/update-student.dto.js';
-import { Student } from './entities/student.entity.js';
 
 @Injectable()
 export class StudentsService {
-  private students: Student[] = [
-    { id: 1, name: 'Andi Pratama', email: 'andi@example.com', major: 'Informatika' },
-    { id: 2, name: 'Budi Santoso', email: 'budi@example.com', major: 'Sistem Informasi' },
-    { id: 3, name: 'Citra Lestari', email: 'citra@example.com', major: 'Teknik Komputer' },
-  ];
-  private nextId = 4;
+  constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
 
-  create(createStudentDto: CreateStudentDto): Student {
-    const student: Student = { id: this.nextId++, ...createStudentDto };
-    this.students.push(student);
+  private get students() {
+    return this.prisma.db.orm.public.Student;
+  }
+
+  private notFound(id: string): never {
+    throw new NotFoundException(`Mahasiswa dengan id ${id} tidak ditemukan`);
+  }
+
+  async create(dto: CreateStudentDto) {
+    return this.students.create(dto);
+  }
+
+  async findAll() {
+    return this.students.all();
+  }
+
+  async findOne(id: string) {
+    const student = await this.students.first({ id });
+    if (!student) this.notFound(id);
     return student;
   }
 
-  findAll(): Student[] {
-    return this.students;
+  async update(id: string, dto: UpdateStudentDto) {
+    const student = await this.students.where({ id }).update(dto);
+
+    if (!student) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Gagal memperbarui data. Mahasiswa dengan id ${id} tidak ditemukan`,
+      });
+    }
+
+    return {
+      statusCode: 200,
+      message: 'Data mahasiswa berhasil diperbarui',
+      data: student,
+    };
   }
 
-  findOne(id: number): Student {
-    const student = this.students.find((item) => item.id === id);
-    if (!student) throw new NotFoundException(`Mahasiswa dengan id ${id} tidak ditemukan`);
-    return student;
-  }
+  async remove(id: string) {
+    const student = await this.students.where({ id }).delete();
 
-  update(id: number, updateStudentDto: UpdateStudentDto): Student {
-    const student = this.findOne(id);
-    Object.assign(student, updateStudentDto);
-    return student;
-  }
+    if (!student) {
+      throw new NotFoundException({
+        statusCode: 404,
+        message: `Gagal menghapus data. Mahasiswa dengan id ${id} tidak ditemukan`,
+      });
+    }
 
-  remove(id: number): Student {
-    const student = this.findOne(id);
-    this.students = this.students.filter((item) => item.id !== id);
-    return student;
+    return {
+      statusCode: 200,
+      message: 'Data mahasiswa berhasil dihapus',
+      data: student,
+    };
   }
 }
