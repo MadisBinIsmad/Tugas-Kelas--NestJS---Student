@@ -8,4 +8,14 @@ namespace public {
 
     @@map("students")
   }
+
+  model User {
+    id        Uuid     @id @onCreate(uuid())
+    name      String
+    email     String   @unique
+    password  String
+    createdAt DateTime @onCreate(now())
+
+    @@map("users")
+  }
 }
